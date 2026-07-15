@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DVI Victim Profile Builder</title>
+<style>
+  :root{--navy:#062955;--blue:#1E5BB5;--slate:#242D41;--hair:#D9D9D9;--green:#1e874b;--amber:#c47f17;--red:#c0392b;--grey:#6b7480;--bg:#f4f6f9;--card:#fff;--remains:#b5314b;--remains-bg:#fbeaee;--effect:#0f7b8a;--effect-bg:#e6f4f6;--shadow:0 1px 3px rgba(6,41,85,.08),0 1px 2px rgba(6,41,85,.06)}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Open Sans","Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--slate);font-size:14px;line-height:1.5}
+  h1,h2,h3,h4{margin:0;color:var(--navy);font-weight:600}
+  button{font-family:inherit;cursor:pointer}
+  input,select,textarea{font-family:inherit;font-size:14px}
+  header{background:var(--navy);color:#fff;padding:14px 24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+  header h1{color:#fff;font-size:19px}
+  header .sub{font-size:11.5px;color:#a9c2e6;text-transform:uppercase;letter-spacing:.8px;margin-top:2px}
+  header .partners{font-size:11px;color:#7f9dc9;margin-top:1px}
+  .hdr-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .hdr-actions button{background:rgba(255,255,255,.1);color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:7px 12px;font-size:12.5px}
+  .hdr-actions button:hover{background:rgba(255,255,255,.2)}
+  .hdr-actions button.add{background:var(--blue);border-color:var(--blue)}.hdr-actions button.add:hover{background:#17458c}
+  main{max-width:1100px;margin:0 auto;padding:20px 22px 60px}
+  .btn{border:none;border-radius:7px;padding:9px 15px;font-size:13px;font-weight:600}
+  .btn-primary{background:var(--blue);color:#fff}.btn-primary:hover{background:#17458c}
+  .btn-ghost{background:#fff;border:1px solid var(--hair);color:var(--slate)}.btn-ghost:hover{border-color:var(--blue);color:var(--blue)}
+  .btn-remains{background:var(--remains);color:#fff} .btn-effect{background:var(--effect);color:#fff}
+  .btn-sm{padding:6px 11px;font-size:12px}
+  .banner{background:#eef3fb;border:1px solid #cddcf3;border-left:4px solid var(--blue);border-radius:8px;padding:12px 16px;font-size:13px;margin-bottom:16px}
+  .toolbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+  .toolbar input[type=search]{flex:1;min-width:180px;padding:9px 12px;border:1px solid var(--hair);border-radius:8px}
+  .count{font-size:12.5px;color:var(--grey);background:#fff;border:1px solid var(--hair);border-radius:8px;padding:8px 12px}
+
+  /* card grid */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+  .pcard{background:var(--card);border:1px solid var(--hair);border-top:5px solid var(--grey);border-radius:12px;box-shadow:var(--shadow);padding:16px;cursor:pointer;transition:box-shadow .15s,transform .05s;position:relative}
+  .pcard:hover{box-shadow:0 6px 20px rgba(6,41,85,.13)} .pcard:active{transform:translateY(1px)}
+  .ptop{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .gdot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15);flex:none}
+  .ptop .sp{flex:1}
+  .pill{font-size:9.5px;font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
+  .s-unidentified{background:#fbe9e7;color:var(--red)} .s-provisional{background:#eef1f5;color:var(--grey)} .s-probable{background:#fdf3e0;color:var(--amber)} .s-confirmed{background:#e3f2ea;color:var(--green)}
+  .pname{font-size:16px;color:var(--navy);line-height:1.3;margin-bottom:3px}
+  .pname .un{color:var(--grey);font-weight:600}
+  .pmeta{font-size:12px;color:var(--grey);margin-bottom:12px}
+  .pcounts{display:flex;gap:8px;margin-bottom:12px}
+  .cchip{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px;display:flex;gap:5px;align-items:center}
+  .cchip.r{background:var(--remains-bg);color:var(--remains)} .cchip.e{background:var(--effect-bg);color:var(--effect)}
+  .pbar{height:6px;border-radius:4px;background:#eef1f5;overflow:hidden} .pbar i{display:block;height:100%;background:var(--blue)}
+  .pl{font-size:10.5px;color:var(--grey);margin-top:5px;display:flex;justify-content:space-between}
+  .mtag{font-size:9.5px;font-weight:700;color:var(--grey)}
+  .empty{text-align:center;padding:50px 20px;color:var(--grey);grid-column:1/-1} .empty .big{font-size:34px;margin-bottom:10px}
+
+  /* overlays / modal */
+  .overlay{position:fixed;inset:0;background:rgba(6,41,85,.45);display:none;align-items:flex-start;justify-content:center;padding:30px 16px;z-index:50;overflow-y:auto}
+  .overlay.open{display:flex}
+  .modal{background:#fff;border-radius:12px;width:100%;max-width:720px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+  .modal-h{padding:15px 20px;border-bottom:1px solid var(--hair);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#fff;border-radius:12px 12px 0 0;z-index:2}
+  .modal-h h3{font-size:16px} .modal-h .x{background:none;border:none;font-size:24px;color:var(--grey);line-height:1}
+  .modal-b{padding:20px}
+  .modal-f{padding:14px 20px;border-top:1px solid var(--hair);display:flex;gap:10px;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;border-radius:0 0 12px 12px}
+  .modal-f .sp{flex:1}
+
+  .idrow{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:6px}
+  .f{display:flex;flex-direction:column;gap:4px}.f.wide{grid-column:span 2}.f.full{grid-column:1/-1}
+  .f label{font-size:11px;font-weight:700;color:var(--grey);text-transform:uppercase;letter-spacing:.4px}
+  .f input,.f select,.f textarea{padding:8px 10px;border:1px solid var(--hair);border-radius:7px;background:#fff}
+  .f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(30,91,181,.12)}
+  .sec{margin-top:20px}
+  .sec-h{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+  .sec-h h4{font-size:13px;display:flex;align-items:center;gap:8px}
+  .sec-h .dot{width:10px;height:10px;border-radius:3px}
+  .sec.r .dot{background:var(--remains)} .sec.e .dot{background:var(--effect)}
+  .entry{border:1px solid var(--hair);border-left:3px solid var(--grey);border-radius:9px;padding:11px 12px;margin-bottom:10px;background:#fcfdfe}
+  .sec.r .entry{border-left-color:var(--remains)} .sec.e .entry{border-left-color:var(--effect)}
+  .entry textarea{width:100%;padding:8px 10px;border:1px solid var(--hair);border-radius:7px;resize:vertical;min-height:44px;margin-bottom:8px}
+  .entry .urns{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+  .entry .urns .f label{font-size:10px}
+  .entry .urns input{padding:7px 9px;border:1px solid var(--hair);border-radius:7px;width:100%;font-variant-numeric:tabular-nums}
+  .entry .del{background:#fff;border:1px solid var(--hair);color:var(--grey);border-radius:7px;width:34px;height:34px;font-size:16px}
+  .entry .del:hover{border-color:var(--red);color:var(--red)}
+  .noent{font-size:12.5px;color:var(--grey);font-style:italic;padding:4px 0 10px}
+  .fg{margin-top:18px} .fg label{font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:5px}
+  .fg.am label{color:var(--amber)}
+  .fg textarea{width:100%;padding:9px 11px;border:1px solid var(--hair);border-radius:7px;resize:vertical;min-height:56px}
+
+  .mv{border:1px solid var(--hair);border-radius:10px;padding:14px;margin-bottom:12px}
+  .mv h4{font-size:15px;margin-bottom:2px} .mv .sub{font-size:12px;color:var(--grey);margin-bottom:8px}
+  .mv .lab{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--blue);margin-top:8px}
+  .mv .val{font-size:13px} .mv ul{margin:4px 0 0;padding-left:18px} .mv li{font-size:13px;margin:1px 0}
+  .cmp{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--hair);border-radius:8px;overflow:hidden;margin-top:8px}
+  .cmp .h{padding:8px 12px;font-weight:700;font-size:12px;color:#fff;text-transform:uppercase;letter-spacing:.4px}
+  .cmp .h.you{background:var(--blue)} .cmp .h.key{background:var(--green)}
+  .cmp .c{padding:10px 12px;border-top:1px solid #eef1f5;font-size:12.5px;white-space:pre-wrap}
+  .warnbox{background:#fdf3e0;border:1px solid #f0dfa8;border-radius:8px;padding:12px 14px;font-size:13px;margin-bottom:14px}
+  .pw{max-width:400px} .pw input{width:100%;padding:10px 12px;border:1px solid var(--hair);border-radius:8px;margin-top:6px}
+  .pwerr{color:var(--red);font-size:12.5px;margin-top:8px;display:none}
+  .locknote{font-size:12px;color:var(--grey);margin-top:6px}
+
+  .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:var(--navy);color:#fff;padding:11px 20px;border-radius:8px;font-size:13.5px;opacity:0;transition:opacity .25s;z-index:200;pointer-events:none}
+  .toast.show{opacity:1}
+  @media(max-width:640px){ .idrow{grid-template-columns:1fr 1fr} .entry .urns{grid-template-columns:1fr 1fr} .entry .del{grid-column:span 2;width:100%} .cmp{grid-template-columns:1fr} }
+  #printArea{display:none}
+  #printArea h1{color:var(--navy)} #printArea h3{color:var(--blue);margin:16px 0 4px;border-bottom:1px solid var(--hair);padding-bottom:3px;font-size:14px} #printArea .meta{color:var(--grey)} #printArea ul{margin:4px 0} #printArea i{color:var(--grey);font-size:12px}
+  @media print{
+    body.printing header,body.printing main,body.printing .overlay,body.printing .toast{display:none!important}
+    body.printing #printArea{display:block;max-width:720px;margin:0 auto;padding:10px}
+  }
+</style>
+</head>
+<body>
+<header>
+  <div><h1>DVI Victim Profile Builder</h1><div class="sub">Reconciliation · build one profile per victim</div><div class="partners">University of Lancashire · Embry-Riddle · Kenyon International Emergency Services</div></div>
+  <div class="hdr-actions">
+    <button class="add" onclick="addProfile()">+ Add victim</button>
+    <button onclick="loadManifest()">Load manifest (8)</button>
+    <button onclick="exportJSON()">Export JSON</button>
+    <button onclick="openMaster()" id="masterBtn">Master sheet 🔒</button>
+    <button onclick="clearAll()">Clear</button>
+  </div>
+</header>
+<main>
+  <div class="banner">
+    Click a victim card to open their profile, then <b>add human remains</b> and <b>evidence / personal effects</b> — recording each item's <b>URN</b> and its <b>Kenyon PE App URN</b>. The <b>8 manifest names</b> are ready below; use <b>+ Add victim</b> for any additional bodies. The master answer sheet stays locked until you open it with the password. Data saves in this browser.
+  </div>
+  <div class="toolbar">
+    <input type="search" id="search" placeholder="Find a victim by name…" oninput="render()">
+    <span class="count" id="count">0</span>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<!-- Profile detail -->
+<div class="overlay" id="detailOverlay"><div class="modal">
+  <div class="modal-h"><h3 id="dTitle">Profile</h3><button class="x" onclick="closeDetail()">&times;</button></div>
+  <div class="modal-b" id="dBody"></div>
+  <div class="modal-f"><button class="btn btn-ghost btn-sm" onclick="printProfile()">Print</button><span class="sp"></span><button class="btn btn-ghost btn-sm" onclick="deleteProfile()">Delete</button><button class="btn btn-primary btn-sm" onclick="closeDetail()">Done</button></div>
+</div></div>
+
+<!-- Master / compare -->
+<div class="overlay" id="overlay"><div class="modal">
+  <div class="modal-h"><h3 id="mTitle">Master register</h3><button class="x" onclick="closeModal()">&times;</button></div>
+  <div class="modal-b" id="mBody"></div>
+  <div class="modal-f"><span class="sp"></span><button class="btn btn-primary" onclick="closeModal()">Close</button></div>
+</div></div>
+
+<!-- Password -->
+<div class="overlay" id="pwOverlay"><div class="modal pw">
+  <div class="modal-h"><h3>Master sheet — instructor access</h3><button class="x" onclick="closePw()">&times;</button></div>
+  <div class="modal-b"><p style="margin:0 0 4px;font-size:13px">Enter the instructor password to reveal the master answer sheet.</p><input type="password" id="pwInput" placeholder="Password" autocomplete="off"><div class="pwerr" id="pwErr">Incorrect password.</div></div>
+  <div class="modal-f"><span class="sp"></span><button class="btn btn-ghost" onclick="closePw()">Cancel</button><button class="btn btn-primary" id="pwOK">Unlock</button></div>
+</div></div>
+
+<!-- Confirm -->
+<div class="overlay" id="confirmOverlay"><div class="modal" style="max-width:420px">
+  <div class="modal-h"><h3>Please confirm</h3></div>
+  <div class="modal-b"><p id="confirmMsg" style="margin:0"></p></div>
+  <div class="modal-f"><span class="sp"></span><button class="btn btn-ghost" id="confirmNo">Cancel</button><button class="btn btn-primary" id="confirmYes">Confirm</button></div>
+</div></div>
+
+<div id="printArea"></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ============ CONFIG ============ */
+var PASSWORD='1906';               /* master-sheet password — change to whatever you like */
+var STORE_KEY='dvi_profiles_v2';
+/* ================================= */
+
+var profiles=[]; var curProfileId=null; var masterUnlocked=false;
+var GROUPS=[{v:'',c:'#cccccc',l:'— group —'},{v:'Group 1 (Orange)',c:'#e8590c',l:'Group 1 · Orange'},{v:'Group 2 (Green)',c:'#2f9e44',l:'Group 2 · Green'},{v:'Group 3 (Blue)',c:'#1E5BB5',l:'Group 3 · Blue'},{v:'Group 4 (Red)',c:'#c0392b',l:'Group 4 · Red'}];
+function gColor(v){ var g=GROUPS.find(x=>x.v===v); return g?g.c:'#cccccc'; }
+var STATUSES=['Unidentified','Provisional','Probable','Confirmed'];
+
+var MANIFEST=[
+  {name:'Robert Peter Gallagher',dob:'03/06/1991',gender:'Male'},
+  {name:'Jason Llewellyn Redston',dob:'11/10/1964',gender:'Male'},
+  {name:'Robert Samual Gallagher',dob:'18/04/1961',gender:'Male'},
+  {name:'Simona Teprikova',dob:'17/02/1992',gender:'Female'},
+  {name:'Cavan James Rice',dob:'',gender:'Male'},
+  {name:'Daniel Paul Kay',dob:'08/07/1990',gender:'Male'},
+  {name:'Shirly Anne Gallagher',dob:'26/08/1960',gender:'Female'},
+  {name:'Lindsay Trott',dob:'26/10/1979',gender:'Female'}
+];
+
+/* ---- MASTER answer key (hidden; password-gated) ---- */
+var MASTER=[
+  {no:1,name:'Robert Peter Gallagher',dob:'03/06/1991',gender:'Male',remains:'Full body.',clothing:'Blue checked long-sleeve buttoned shirt (XL). Black jeans.',effects:['Passport (108928242) — back pocket','iPhone (old style) with a Riverdale High stand — pocket','BT contract SIM — 289267221346','Texaco Star rewards card']},
+  {no:2,name:'Jason Llewellyn Redston',dob:'11/10/1964',gender:'Male',remains:'Full body.',clothing:'Blue Gap short-sleeve T-shirt, blue jogging bottoms, black Dockers; blue long-sleeve Stafford shirt 16½ collar, buttoned up.',effects:['Blackberry phone — pocket','Yale-style key on a Batman keyring']},
+  {no:3,name:'Robert Samual Gallagher',dob:'18/04/1961',gender:'Male',remains:'Left arm — large red rose tattoo upper bicep; navy anchor tattoo to rear of forearm.',clothing:'Calvin Klein navy blue polo T-shirt (size L).',effects:['England cap','EE smartphone','Pink watch — left wrist','Clear-framed glasses','Egg credit card','UK driving licence']},
+  {no:4,name:'Simona Teprikova',dob:'17/02/1992 (Czech — Hořice)',gender:'Female',remains:'Right leg — fish / yin-yang style tattoo on outside of right foot.',clothing:'Light blue denim jeans, waist 32 leg 36, flared leg, swirl emblem on rear pocket.',effects:['Yellow metal Zippo-style lighter (walnut pattern) — pocket','Pearl-style bracelet — pocket','Blue/orange Nokia phone (battery)','Dreamcatcher-style earring ×1 in left ear','Silver swirl bracelet']},
+  {no:5,name:'Cavan James Rice',dob:'—',gender:'Male',remains:'Left leg — scar behind knee with indented hole. Right leg — plaster to outer of right foot.',clothing:'Brown "Universal" jeans; Puma black & white trainers (UK 9).',effects:['iPhone — Marvel case','Blue Olympus dictaphone','New Haven Police badge','Passport']},
+  {no:6,name:'Daniel Paul Kay',dob:'08/07/1990',gender:'Male',remains:'Left leg — top of thigh, 2× small red rose tattoos. Right hand — in long-sleeve grey Emreco International t-shirt.',clothing:'Denim jeans with roll-up, cut-off pocket.',effects:['White Samsung phone — Man Utd case','Black Rue 21 aftershave — pocket','Halifax cheque book','Fuji mini DV cassette','Driving licence','Samsung battery']},
+  {no:7,name:'Shirly Anne Gallagher',dob:'26/08/1960',gender:'Female',remains:'Left leg — scar to left knee approx 3 cm. Torso — scar left of belly button approx 5 cm. Right hand.',clothing:'Brown zip-leg walking trousers, red inner waistband (size 10); blue/grey long-sleeve button shirt (size 16, Perry Ellis); grey sweatshirt (Faith logo — girl, sunflowers); light grey sweatshirt sleeve.',effects:['White Sony Xperia smartphone','Silver-coloured leaf-design necklace']},
+  {no:8,name:'Lindsay Trott',dob:'26/10/1979',gender:'Female',remains:'Right arm — "PAUL" tattoo on back of wrist. Torso — scar from bottom to middle of each breast; scars around both nipples. Head — long brown hair; pink earring, right ear.',clothing:'Green long-sleeve Pierre Cardin shirt (size 16); grey Ottawa Canadian Mountain Police t-shirt.',effects:['Black canvas Dolcis cross-body bag','HTC silver / dark-grey mobile']},
+  {no:9,name:'Thomas Callaghan',dob:'—',gender:'Male',remains:'Whole body.',clothing:'Denim jeans; black Converse-style shoes; blue cotton long-sleeve shirt; London 2012 wristband; yellow wristband.',effects:['None recorded']},
+  {no:10,name:'Femi Emanuel Adekunle',dob:'—',gender:'Male',remains:'Right arm — "Jane" tattoo on forearm, with a scroll above and below.',clothing:'Beige/grey long-sleeve shirt, rolled-up sleeve.',effects:['Ford car key']}
+];
+var UNATTRIBUTED=['Body Shop card — Claire','BHS clothes label','George clothes label','Gold dreamcatcher earring','Large loop necklace','Bronze necklace with dangly bits','Gold rope bracelet','Aerol Leasing multi-pen','Fuji DVC cassette','Halifax cheque book','Debenhams receipt','Nokia blue/orange phone','Blackpool leisure card','Capri-Sun container','Black pendant','Nikon digital camera','Grey case','Random clothing'];
+
+/* ---- persistence ---- */
+function load(){ try{ var r=localStorage.getItem(STORE_KEY); if(r){ profiles=JSON.parse(r)||[]; return; } }catch(e){} seedManifest(); save(); }
+function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(profiles)); }catch(e){} }
+var _sq=0; function uid(p){ _sq++; return (p||'v')+'_'+_sq+'_'+Math.floor(performance.now()); }
+function blank(){ return {id:uid('v'),group:'',status:'Unidentified',manifest:'',name:'',dob:'',gender:'',remains:[],effects:[],anteMortem:'',notes:''}; }
+function seedManifest(){ profiles=MANIFEST.map(function(m){ var p=blank(); p.id=uid('v'); p.name=m.name; p.dob=m.dob; p.gender=m.gender; p.manifest='Yes'; return p; }); }
+function loadManifest(){ function go(){ seedManifest(); save(); render(); toast('8 manifest names loaded'); } if(profiles.length) askConfirm('Load the 8 manifest names? This replaces the current profiles.', go, 'Load manifest'); else go(); }
+
+/* ---- helpers ---- */
+function esc(s){ return (s==null?'':String(s)).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function byId(id){ return profiles.find(p=>p.id===id); }
+function pcOf(p){ var parts=[!!(p.name||'').trim(), (p.remains||[]).length>0, (p.effects||[]).length>0, !!(p.anteMortem||'').trim()]; return Math.round(parts.filter(Boolean).length/parts.length*100); }
+function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove('show'),2000); }
+
+/* ---- card grid ---- */
+function render(){
+  var q=(document.getElementById('search').value||'').toLowerCase();
+  var list=profiles.filter(p=>!q||(p.name||'').toLowerCase().indexOf(q)>=0);
+  var g=document.getElementById('grid');
+  if(!profiles.length){ g.innerHTML='<div class="empty"><div class="big">&#128203;</div>No victim profiles yet.<br><button class="btn btn-primary" style="margin-top:12px" onclick="loadManifest()">Load the 8 manifest names</button></div>'; }
+  else if(!list.length){ g.innerHTML='<div class="empty">No victim matches “'+esc(q)+'”.</div>'; }
+  else g.innerHTML=list.map(cardHTML).join('');
+  document.getElementById('count').textContent=profiles.length+(profiles.length===1?' profile':' profiles');
+  document.getElementById('masterBtn').textContent=masterUnlocked?'Master sheet 🔓':'Master sheet 🔒';
+}
+function cardHTML(p){
+  var st=(p.status||'Unidentified').toLowerCase();
+  var mtag=p.manifest==='Yes'?'On manifest':(p.manifest==='No'?'Not on manifest':(p.manifest==='Unknown'?'Manifest unknown':''));
+  return '<div class="pcard" style="border-top-color:'+gColor(p.group)+'" onclick="openProfile(\''+p.id+'\')">'+
+    '<div class="ptop"><span class="gdot" style="background:'+gColor(p.group)+'"></span><span class="sp"></span><span class="pill s-'+st+'">'+esc(p.status||'Unidentified')+'</span></div>'+
+    '<div class="pname">'+(p.name?esc(p.name):'<span class="un">Unnamed body</span>')+'</div>'+
+    '<div class="pmeta">'+[esc(p.gender||''),esc(p.dob||'')].filter(Boolean).join(' · ')+(mtag?' · '+mtag:'')+'</div>'+
+    '<div class="pcounts"><span class="cchip r">'+(p.remains||[]).length+' remains</span><span class="cchip e">'+(p.effects||[]).length+' evidence</span></div>'+
+    '<div class="pbar"><i style="width:'+pcOf(p)+'%"></i></div><div class="pl"><span class="mtag">PROFILE</span><span>'+pcOf(p)+'% built</span></div>'+
+  '</div>';
+}
+
+/* ---- profile detail ---- */
+function openProfile(id){
+  var p=byId(id); if(!p)return; curProfileId=id;
+  document.getElementById('dTitle').textContent=p.name?p.name:'Unnamed body';
+  var gsel=GROUPS.map(g=>'<option value="'+esc(g.v)+'"'+(g.v===p.group?' selected':'')+'>'+esc(g.l)+'</option>').join('');
+  var ssel=STATUSES.map(s=>'<option'+(s===p.status?' selected':'')+'>'+s+'</option>').join('');
+  var msel=['','Yes','No','Unknown'].map(o=>'<option value="'+o+'"'+(o===p.manifest?' selected':'')+'>'+(o||'— on manifest? —')+'</option>').join('');
+  var xsel=['','Male','Female','Undetermined'].map(o=>'<option value="'+o+'"'+(o===p.gender?' selected':'')+'>'+(o||'— sex —')+'</option>').join('');
+  var h='<div class="idrow">'+
+    '<div class="f wide"><label>Identified as (name)</label><input type="text" value="'+esc(p.name)+'" oninput="updP(\'name\',this.value)"></div>'+
+    '<div class="f"><label>Status</label><select onchange="updP(\'status\',this.value)">'+ssel+'</select></div>'+
+    '<div class="f"><label>Date of birth</label><input type="text" value="'+esc(p.dob)+'" oninput="updP(\'dob\',this.value)"></div>'+
+    '<div class="f"><label>Sex</label><select onchange="updP(\'gender\',this.value)">'+xsel+'</select></div>'+
+    '<div class="f"><label>On manifest?</label><select onchange="updP(\'manifest\',this.value)">'+msel+'</select></div>'+
+    '<div class="f full"><label>Reporting group (whiteboard colour)</label><select onchange="updP(\'group\',this.value)">'+gsel+'</select></div>'+
+  '</div>';
+  h+='<div class="sec r"><div class="sec-h"><h4><span class="dot"></span>Human remains / identifying features</h4><button class="btn btn-remains btn-sm" onclick="addEntry(\'remains\')">+ Add human remains</button></div><div id="remainsList"></div></div>';
+  h+='<div class="sec e"><div class="sec-h"><h4><span class="dot"></span>Evidence / personal effects</h4><button class="btn btn-effect btn-sm" onclick="addEntry(\'effects\')">+ Add evidence</button></div><div id="effectsList"></div></div>';
+  h+='<div class="fg am"><label>Ante-mortem summary (from family interview)</label><textarea oninput="updP(\'anteMortem\',this.value)" placeholder="Family description, medical/dental history, clothing last seen, effects, DNA reference…">'+esc(p.anteMortem)+'</textarea></div>';
+  h+='<div class="fg"><label>Reconciliation notes / conclusion</label><textarea oninput="updP(\'notes\',this.value)" placeholder="How the identification was reached; what matched; outstanding questions.">'+esc(p.notes)+'</textarea></div>';
+  document.getElementById('dBody').innerHTML=h;
+  renderEntries('remains'); renderEntries('effects');
+  document.getElementById('detailOverlay').classList.add('open');
+  document.querySelector('#detailOverlay .modal-b').scrollTop=0;
+}
+function closeDetail(){ document.getElementById('detailOverlay').classList.remove('open'); curProfileId=null; render(); }
+function updP(k,v){ var p=byId(curProfileId); if(!p)return; p[k]=v; save(); if(k==='name') document.getElementById('dTitle').textContent=v||'Unnamed body'; }
+function entryRow(kind,e){
+  return '<div class="entry" id="ent_'+e.id+'">'+
+    '<textarea placeholder="Description (colour, brand, size, marks, inscriptions, location on body…)" oninput="updE(\''+kind+'\',\''+e.id+'\',\'desc\',this.value)">'+esc(e.desc)+'</textarea>'+
+    '<div class="urns">'+
+      '<div class="f"><label>URN</label><input type="text" value="'+esc(e.urn)+'" oninput="updE(\''+kind+'\',\''+e.id+'\',\'urn\',this.value)" placeholder="e.g. 01-023"></div>'+
+      '<div class="f"><label>Kenyon PE App URN</label><input type="text" value="'+esc(e.peUrn)+'" oninput="updE(\''+kind+'\',\''+e.id+'\',\'peUrn\',this.value)" placeholder="PE App reference"></div>'+
+      '<button class="del" title="Remove" onclick="delEntry(\''+kind+'\',\''+e.id+'\')">&times;</button>'+
+    '</div></div>';
+}
+function renderEntries(kind){
+  var p=byId(curProfileId); if(!p)return; var arr=p[kind]||[];
+  var host=document.getElementById(kind==='remains'?'remainsList':'effectsList');
+  host.innerHTML = arr.length ? arr.map(e=>entryRow(kind,e)).join('') : '<div class="noent">'+(kind==='remains'?'No human remains added yet.':'No evidence added yet.')+'</div>';
+}
+function addEntry(kind){
+  var p=byId(curProfileId); if(!p)return; p[kind]=p[kind]||[]; var e={id:uid('e'),desc:'',urn:'',peUrn:''}; p[kind].push(e); save();
+  renderEntries(kind);
+  var el=document.getElementById('ent_'+e.id); if(el){ var ta=el.querySelector('textarea'); if(ta) ta.focus(); el.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+}
+function updE(kind,eid,field,val){ var p=byId(curProfileId); if(!p)return; var e=(p[kind]||[]).find(x=>x.id===eid); if(e){ e[field]=val; save(); } }
+function delEntry(kind,eid){ var p=byId(curProfileId); if(!p)return; p[kind]=(p[kind]||[]).filter(x=>x.id!==eid); save(); renderEntries(kind); }
+function addProfile(){ var p=blank(); profiles.unshift(p); save(); render(); openProfile(p.id); }
+function deleteProfile(){ if(!curProfileId)return; askConfirm('Delete this victim profile?', function(){ profiles=profiles.filter(p=>p.id!==curProfileId); save(); document.getElementById('detailOverlay').classList.remove('open'); curProfileId=null; render(); toast('Profile deleted'); }, 'Delete'); }
+
+/* ---- print one profile (in-place; sandbox-safe) ---- */
+function printProfile(){
+  var p=byId(curProfileId); if(!p)return;
+  function list(arr){ return arr.length? '<ul>'+arr.map(e=>'<li>'+esc(e.desc||'(no description)')+' <i>[URN: '+(esc(e.urn)||'—')+' · PE App: '+(esc(e.peUrn)||'—')+']</i></li>').join('')+'</ul>' : '<p>None recorded.</p>'; }
+  document.getElementById('printArea').innerHTML=
+    '<h1>'+esc(p.name||'Unnamed body')+'</h1>'+
+    '<p class="meta">'+[esc(p.gender||''),esc(p.dob||''),(p.manifest==='Yes'?'On manifest':p.manifest==='No'?'Not on manifest':''),'Status: '+esc(p.status||'')].filter(Boolean).join(' · ')+(p.group?' · '+esc(p.group):'')+'</p>'+
+    '<h3>Human remains / identifying features</h3>'+list(p.remains||[])+
+    '<h3>Evidence / personal effects</h3>'+list(p.effects||[])+
+    '<h3>Ante-mortem summary</h3><p>'+(esc(p.anteMortem)||'—')+'</p>'+
+    '<h3>Reconciliation notes</h3><p>'+(esc(p.notes)||'—')+'</p>';
+  document.body.classList.add('printing'); window.print(); setTimeout(()=>document.body.classList.remove('printing'),400);
+}
+
+/* ---- master (password-gated) ---- */
+function openMaster(){ if(masterUnlocked){ showMaster(); return; } askPassword(function(){ masterUnlocked=true; render(); showMaster(); }); }
+function mvHTML(v){ return '<div class="mv"><h4>'+v.no+'. '+esc(v.name)+'</h4><div class="sub">DOB: '+esc(v.dob||'—')+' · '+esc(v.gender)+'</div><div class="lab">Human remains / identifying features</div><div class="val">'+esc(v.remains)+'</div><div class="lab">Clothing</div><div class="val">'+esc(v.clothing)+'</div><div class="lab">Personal effects &amp; belongings</div><ul>'+v.effects.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul></div>'; }
+function showMaster(){
+  document.getElementById('mTitle').textContent='Master register — answer key ('+MASTER.length+' victims)';
+  var h='<div class="warnbox">Instructor reference only. '+MASTER.length+' victims are in the register; the manifest lists 8, so two bodies are additional (Thomas Callaghan &amp; Femi Adekunle). Unattributed items are listed at the end.</div>';
+  h+=MASTER.map(mvHTML).join('')+'<div class="mv"><h4>Additional / unattributed items</h4><div class="sub">Recovered but not tied to a specific victim</div><ul>'+UNATTRIBUTED.map(e=>'<li>'+esc(e)+'</li>').join('')+'</ul></div>';
+  document.getElementById('mBody').innerHTML=h; document.getElementById('overlay').classList.add('open');
+}
+function closeModal(){ document.getElementById('overlay').classList.remove('open'); }
+
+/* ---- password modal ---- */
+function askPassword(onOK){
+  var ov=document.getElementById('pwOverlay'); ov.classList.add('open');
+  var inp=document.getElementById('pwInput'); inp.value=''; document.getElementById('pwErr').style.display='none';
+  setTimeout(()=>inp.focus(),60);
+  document.getElementById('pwOK').onclick=function(){ if(inp.value===PASSWORD){ ov.classList.remove('open'); onOK(); } else { document.getElementById('pwErr').style.display='block'; inp.focus(); } };
+  inp.onkeydown=function(e){ if(e.key==='Enter') document.getElementById('pwOK').click(); };
+}
+function closePw(){ document.getElementById('pwOverlay').classList.remove('open'); }
+
+/* ---- export / clear ---- */
+function exportJSON(){ if(!profiles.length){ toast('No profiles to export'); return; } download('victim-profiles.json', JSON.stringify(profiles.map(function(p){ return {name:p.name,dob:p.dob,gender:p.gender,group:p.group,status:p.status,manifest:p.manifest,remains:p.remains,effects:p.effects,anteMortem:p.anteMortem,notes:p.notes}; }),null,2),'application/json'); }
+function download(name,content,type){ var b=new Blob([content],{type:type}),u=URL.createObjectURL(b); var a=document.createElement('a'); a.href=u; a.download=name; a.click(); URL.revokeObjectURL(u); }
+function clearAll(){ askConfirm('Clear ALL victim profiles? This cannot be undone.', function(){ profiles=[]; save(); render(); toast('All profiles cleared'); }, 'Clear all'); }
+
+/* ---- confirm ---- */
+function askConfirm(message,onYes,yesLabel){ document.getElementById('confirmMsg').textContent=message; document.getElementById('confirmYes').textContent=yesLabel||'Confirm'; var ov=document.getElementById('confirmOverlay'); ov.classList.add('open'); document.getElementById('confirmYes').onclick=function(){ ov.classList.remove('open'); onYes(); }; document.getElementById('confirmNo').onclick=function(){ ov.classList.remove('open'); }; }
+
+load(); render();
+</script>
+</body>
+</html>
