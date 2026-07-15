@@ -35,7 +35,6 @@
   .pcard{background:var(--card);border:1px solid var(--hair);border-top:5px solid var(--grey);border-radius:12px;box-shadow:var(--shadow);padding:16px;cursor:pointer;transition:box-shadow .15s,transform .05s;position:relative}
   .pcard:hover{box-shadow:0 6px 20px rgba(6,41,85,.13)} .pcard:active{transform:translateY(1px)}
   .ptop{display:flex;align-items:center;gap:8px;margin-bottom:8px}
-  .gdot{width:12px;height:12px;border-radius:50%;border:1px solid rgba(0,0,0,.15);flex:none}
   .ptop .sp{flex:1}
   .pill{font-size:9.5px;font-weight:700;padding:3px 9px;border-radius:20px;text-transform:uppercase;letter-spacing:.4px}
   .s-unidentified{background:#fbe9e7;color:var(--red)} .s-provisional{background:#eef1f5;color:var(--grey)} .s-probable{background:#fdf3e0;color:var(--amber)} .s-confirmed{background:#e3f2ea;color:var(--green)}
@@ -77,11 +76,33 @@
   .entry .erow .f label{font-size:10px}
   .entry .erow select,.entry .erow input{width:100%;padding:7px 9px;border:1px solid var(--hair);border-radius:7px;background:#fff}
   .entry .f.one{grid-column:1/-1}
-  .entry .urns{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+  .entry .urns{display:grid;grid-template-columns:1fr 1fr auto auto;gap:8px;align-items:end}
   .entry .urns .f label{font-size:10px}
   .entry .urns input{padding:7px 9px;border:1px solid var(--hair);border-radius:7px;width:100%;font-variant-numeric:tabular-nums}
   .entry .del{background:#fff;border:1px solid var(--hair);color:var(--grey);border-radius:7px;width:34px;height:34px;font-size:16px}
   .entry .del:hover{border-color:var(--red);color:var(--red)}
+  .entry .ok{background:var(--green);border:1px solid var(--green);color:#fff;border-radius:7px;width:34px;height:34px;font-size:15px;font-weight:700}
+  .entry .ok:hover{background:#176b3c}
+  /* submitted (view) state */
+  .entry.view{padding:10px 12px}
+  .ev-top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .ev-top b{color:var(--navy);font-size:13.5px}
+  .ev-top .sp{flex:1}
+  .mini{background:#fff;border:1px solid var(--hair);border-radius:6px;font-size:11px;padding:3px 9px;color:var(--slate);cursor:pointer}
+  .mini:hover{border-color:var(--blue);color:var(--blue)}
+  .ev-desc{font-size:12.5px;color:var(--slate);margin-top:4px}
+  .ev-id{font-size:12px;color:var(--grey);margin-top:2px;font-style:italic}
+  .ev-chips{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+  .echip{font-size:10.5px;font-weight:700;background:#eef1f5;color:var(--slate);padding:2px 9px;border-radius:20px;font-variant-numeric:tabular-nums}
+  .echip.sec{background:#eef4fb;color:#2E75B6}
+  .echip.missing{background:#fdf3e0;color:var(--amber)}
+  /* card previews */
+  .pvi{font-size:11.5px;color:var(--slate);display:flex;gap:6px;align-items:center;margin:2px 0;min-width:0}
+  .pvi span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pvi i{width:7px;height:7px;border-radius:50%;flex:none}
+  .pvi.r i{background:var(--remains)} .pvi.e i{background:var(--effect)}
+  .pvi.more{color:var(--grey);font-style:italic}
+  .plist{margin-bottom:12px;border-top:1px dashed #eef1f5;padding-top:8px}
   .noent{font-size:12.5px;color:var(--grey);font-style:italic;padding:4px 0 10px}
   .fg{margin-top:18px} .fg label{font-size:11px;font-weight:700;color:var(--blue);text-transform:uppercase;letter-spacing:.4px;display:block;margin-bottom:5px}
   .fg.am label{color:var(--amber)}
@@ -170,9 +191,7 @@ var PASSWORD='1906';               /* master-sheet password — change to whatev
 var STORE_KEY='dvi_profiles_v2';
 /* ================================= */
 
-var profiles=[]; var curProfileId=null; var masterUnlocked=false;
-var GROUPS=[{v:'',c:'#cccccc',l:'— group —'},{v:'Group 1 (Orange)',c:'#e8590c',l:'Group 1 · Orange'},{v:'Group 2 (Green)',c:'#2f9e44',l:'Group 2 · Green'},{v:'Group 3 (Blue)',c:'#1E5BB5',l:'Group 3 · Blue'},{v:'Group 4 (Red)',c:'#c0392b',l:'Group 4 · Red'}];
-function gColor(v){ var g=GROUPS.find(x=>x.v===v); return g?g.c:'#cccccc'; }
+var profiles=[]; var curProfileId=null; var masterUnlocked=false; var editingIds={};
 var STATUSES=['Unidentified','Provisional','Probable','Confirmed'];
 
 var BODY_PARTS=['','Complete body','Head','Head & torso','Torso','Partial torso','Pelvis / hip',
@@ -180,7 +199,7 @@ var BODY_PARTS=['','Complete body','Head','Head & torso','Torso','Partial torso'
   'Left leg','Right leg','Lower left leg','Lower right leg','Left foot','Right foot',
   'Hand / limb (side unknown)','Multiple fragments','Other / unspecified'];
 var EV_CATS=['','Phone / electronics','Document / ID (passport, licence, card)','Jewellery / watch','Clothing / footwear','Bag / luggage','Keys / keyring','Wallet / money','Medical item','Other'];
-var EV_LOCS=['','On body — in pocket','On body — worn (wrist / neck / ear / finger)','On body — in clothing','Loose — beside remains','Loose — debris field','Inside bag / luggage','Unknown'];
+var SECTIONS=['','Alpha 1','Alpha 2','Bravo 3','Bravo 4'];
 function optList(list,sel){ return list.map(o=>'<option value="'+esc(o)+'"'+(o===(sel||'')?' selected':'')+'>'+(esc(o)||'— select —')+'</option>').join(''); }
 
 var MANIFEST=[
@@ -213,7 +232,7 @@ var UNATTRIBUTED=['Body Shop card — Claire','BHS clothes label','George clothe
 function load(){ try{ var r=localStorage.getItem(STORE_KEY); if(r){ profiles=JSON.parse(r)||[]; return; } }catch(e){} seedManifest(); save(); }
 function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(profiles)); }catch(e){} }
 var _sq=0; function uid(p){ _sq++; return (p||'v')+'_'+_sq+'_'+Math.floor(performance.now()); }
-function blank(){ return {id:uid('v'),group:'',status:'Unidentified',manifest:'',name:'',dob:'',gender:'',remains:[],effects:[],anteMortem:'',notes:''}; }
+function blank(){ return {id:uid('v'),status:'Unidentified',manifest:'',name:'',dob:'',gender:'',remains:[],effects:[],anteMortem:'',notes:''}; }
 function seedManifest(){ profiles=MANIFEST.map(function(m){ var p=blank(); p.id=uid('v'); p.name=m.name; p.dob=m.dob; p.gender=m.gender; p.manifest='Yes'; return p; }); }
 function loadManifest(){ function go(){ seedManifest(); save(); render(); toast('8 manifest names loaded'); } if(profiles.length) askConfirm('Load the 8 manifest names? This replaces the current profiles.', go, 'Load manifest'); else go(); }
 
@@ -237,20 +256,24 @@ function render(){
 function cardHTML(p){
   var st=(p.status||'Unidentified').toLowerCase();
   var mtag=p.manifest==='Yes'?'On manifest':(p.manifest==='No'?'Not on manifest':(p.manifest==='Unknown'?'Manifest unknown':''));
-  return '<div class="pcard" style="border-top-color:'+gColor(p.group)+'" onclick="openProfile(\''+p.id+'\')">'+
-    '<div class="ptop"><span class="gdot" style="background:'+gColor(p.group)+'"></span><span class="sp"></span><span class="pill s-'+st+'">'+esc(p.status||'Unidentified')+'</span></div>'+
+  var prev=[];
+  (p.remains||[]).forEach(e=>prev.push({t:'r',x:(e.bodyPart||e.desc||'Remains')+(e.urn?' · '+e.urn:'')}));
+  (p.effects||[]).forEach(e=>prev.push({t:'e',x:(e.category||e.desc||'Item')+(e.urn?' · '+e.urn:'')}));
+  var plist = prev.length ? '<div class="plist">'+prev.slice(0,3).map(i=>'<div class="pvi '+i.t+'"><i></i><span>'+esc(i.x)+'</span></div>').join('')+(prev.length>3?'<div class="pvi more">+'+(prev.length-3)+' more…</div>':'')+'</div>' : '';
+  return '<div class="pcard" style="border-top-color:var(--navy)" onclick="openProfile(\''+p.id+'\')">'+
+    '<div class="ptop"><span class="sp"></span><span class="pill s-'+st+'">'+esc(p.status||'Unidentified')+'</span></div>'+
     '<div class="pname">'+(p.name?esc(p.name):'<span class="un">Unnamed body</span>')+'</div>'+
     '<div class="pmeta">'+[esc(p.gender||''),esc(p.dob||'')].filter(Boolean).join(' · ')+(mtag?' · '+mtag:'')+'</div>'+
     '<div class="pcounts"><span class="cchip r">'+(p.remains||[]).length+' remains</span><span class="cchip e">'+(p.effects||[]).length+' evidence</span></div>'+
+    plist+
     '<div class="pbar"><i style="width:'+pcOf(p)+'%"></i></div><div class="pl"><span class="mtag">PROFILE</span><span>'+pcOf(p)+'% built</span></div>'+
   '</div>';
 }
 
 /* ---- profile detail ---- */
 function openProfile(id){
-  var p=byId(id); if(!p)return; curProfileId=id;
+  var p=byId(id); if(!p)return; curProfileId=id; editingIds={};
   document.getElementById('dTitle').textContent=p.name?p.name:'Unnamed body';
-  var gsel=GROUPS.map(g=>'<option value="'+esc(g.v)+'"'+(g.v===p.group?' selected':'')+'>'+esc(g.l)+'</option>').join('');
   var ssel=STATUSES.map(s=>'<option'+(s===p.status?' selected':'')+'>'+s+'</option>').join('');
   var msel=['','Yes','No','Unknown'].map(o=>'<option value="'+o+'"'+(o===p.manifest?' selected':'')+'>'+(o||'— on manifest? —')+'</option>').join('');
   var xsel=['','Male','Female','Undetermined'].map(o=>'<option value="'+o+'"'+(o===p.gender?' selected':'')+'>'+(o||'— sex —')+'</option>').join('');
@@ -260,7 +283,6 @@ function openProfile(id){
     '<div class="f"><label>Date of birth</label><input type="text" value="'+esc(p.dob)+'" oninput="updP(\'dob\',this.value)"></div>'+
     '<div class="f"><label>Sex</label><select onchange="updP(\'gender\',this.value)">'+xsel+'</select></div>'+
     '<div class="f"><label>On manifest?</label><select onchange="updP(\'manifest\',this.value)">'+msel+'</select></div>'+
-    '<div class="f full"><label>Reporting group (whiteboard colour)</label><select onchange="updP(\'group\',this.value)">'+gsel+'</select></div>'+
   '</div>';
   h+='<div class="sec r"><div class="sec-h"><h4><span class="dot"></span>Human remains / identifying features</h4><button class="btn btn-remains btn-sm" onclick="addEntry(\'remains\')">+ Add human remains</button></div><div id="remainsList"></div></div>';
   h+='<div class="sec e"><div class="sec-h"><h4><span class="dot"></span>Evidence / personal effects</h4><button class="btn btn-effect btn-sm" onclick="addEntry(\'effects\')">+ Add evidence</button></div><div id="effectsList"></div></div>';
@@ -273,39 +295,60 @@ function openProfile(id){
 }
 function closeDetail(){ document.getElementById('detailOverlay').classList.remove('open'); curProfileId=null; render(); }
 function updP(k,v){ var p=byId(curProfileId); if(!p)return; p[k]=v; save(); if(k==='name') document.getElementById('dTitle').textContent=v||'Unnamed body'; }
-function entryRow(kind,e){
+function entryForm(kind,e){
   var top;
   if(kind==='remains'){
-    top='<div class="erow"><div class="f one"><label>Body part</label><select onchange="updE(\'remains\',\''+e.id+'\',\'bodyPart\',this.value)">'+optList(BODY_PARTS,e.bodyPart)+'</select></div></div>'+
+    top='<div class="erow">'+
+      '<div class="f"><label>Body part</label><select onchange="updE(\'remains\',\''+e.id+'\',\'bodyPart\',this.value)">'+optList(BODY_PARTS,e.bodyPart)+'</select></div>'+
+      '<div class="f"><label>Section found</label><select onchange="updE(\'remains\',\''+e.id+'\',\'section\',this.value)">'+optList(SECTIONS,e.section)+'</select></div>'+
+      '</div>'+
       '<textarea placeholder="Description / condition (clothing on the remains, state, notes…)" oninput="updE(\'remains\',\''+e.id+'\',\'desc\',this.value)">'+esc(e.desc)+'</textarea>'+
       '<textarea placeholder="Unique identifiers — tattoos, scars, birthmarks, piercings, implants… always note which side" oninput="updE(\'remains\',\''+e.id+'\',\'identifiers\',this.value)">'+esc(e.identifiers)+'</textarea>';
   } else {
     top='<div class="erow">'+
       '<div class="f"><label>Category</label><select onchange="updE(\'effects\',\''+e.id+'\',\'category\',this.value)">'+optList(EV_CATS,e.category)+'</select></div>'+
-      '<div class="f"><label>Where found</label><select onchange="updE(\'effects\',\''+e.id+'\',\'location\',this.value)">'+optList(EV_LOCS,e.location)+'</select></div>'+
+      '<div class="f"><label>Section found</label><select onchange="updE(\'effects\',\''+e.id+'\',\'section\',this.value)">'+optList(SECTIONS,e.section)+'</select></div>'+
       '</div>'+
-      '<textarea placeholder="Description (colour, brand, size, style…)" oninput="updE(\'effects\',\''+e.id+'\',\'desc\',this.value)">'+esc(e.desc)+'</textarea>'+
+      '<textarea placeholder="Description (colour, brand, size, style, where on the body it was found…)" oninput="updE(\'effects\',\''+e.id+'\',\'desc\',this.value)">'+esc(e.desc)+'</textarea>'+
       '<div class="erow"><div class="f one"><label>Inscriptions / serial nos. / engravings</label><input type="text" value="'+esc(e.details)+'" oninput="updE(\'effects\',\''+e.id+'\',\'details\',this.value)" placeholder="e.g. ring engraved &quot;R&amp;J 2009&quot;, SIM 289267221346"></div></div>';
   }
   return '<div class="entry" id="ent_'+e.id+'">'+top+
     '<div class="urns">'+
       '<div class="f"><label>URN</label><input type="text" value="'+esc(e.urn)+'" oninput="updE(\''+kind+'\',\''+e.id+'\',\'urn\',this.value)" placeholder="e.g. 01-023"></div>'+
       '<div class="f"><label>Kenyon PE App URN</label><input type="text" value="'+esc(e.peUrn)+'" oninput="updE(\''+kind+'\',\''+e.id+'\',\'peUrn\',this.value)" placeholder="PE App reference"></div>'+
+      '<button class="ok" title="Save entry" onclick="doneEntry(\''+kind+'\',\''+e.id+'\')">&#10003;</button>'+
       '<button class="del" title="Remove" onclick="delEntry(\''+kind+'\',\''+e.id+'\')">&times;</button>'+
+    '</div></div>';
+}
+function entryView(kind,e){
+  var title = kind==='remains' ? (e.bodyPart||'Body part not set') : (e.category||'Item');
+  var extra = kind==='remains' ? e.identifiers : e.details;
+  var extraLbl = kind==='remains' ? 'Identifiers: ' : 'Inscriptions: ';
+  return '<div class="entry view '+kind+'" id="ent_'+e.id+'">'+
+    '<div class="ev-top"><b>'+esc(title)+'</b>'+(e.section?'<span class="echip sec">'+esc(e.section)+'</span>':'')+'<span class="sp"></span>'+
+      '<button class="mini" onclick="editEntry(\''+kind+'\',\''+e.id+'\')">Edit</button>'+
+      '<button class="mini" title="Remove" onclick="delEntry(\''+kind+'\',\''+e.id+'\')">&times;</button></div>'+
+    (e.desc?'<div class="ev-desc">'+esc(e.desc)+'</div>':'')+
+    (extra?'<div class="ev-id">'+extraLbl+esc(extra)+'</div>':'')+
+    '<div class="ev-chips">'+
+      (e.urn?'<span class="echip">URN '+esc(e.urn)+'</span>':'<span class="echip missing">No URN</span>')+
+      (e.peUrn?'<span class="echip">PE App '+esc(e.peUrn)+'</span>':'<span class="echip missing">No PE App URN</span>')+
     '</div></div>';
 }
 function renderEntries(kind){
   var p=byId(curProfileId); if(!p)return; var arr=p[kind]||[];
   var host=document.getElementById(kind==='remains'?'remainsList':'effectsList');
-  host.innerHTML = arr.length ? arr.map(e=>entryRow(kind,e)).join('') : '<div class="noent">'+(kind==='remains'?'No human remains added yet.':'No evidence added yet.')+'</div>';
+  host.innerHTML = arr.length ? arr.map(e=>editingIds[e.id]?entryForm(kind,e):entryView(kind,e)).join('') : '<div class="noent">'+(kind==='remains'?'No human remains added yet.':'No evidence added yet.')+'</div>';
 }
 function addEntry(kind){
   var p=byId(curProfileId); if(!p)return; p[kind]=p[kind]||[];
-  var e = kind==='remains' ? {id:uid('e'),bodyPart:'',desc:'',identifiers:'',urn:'',peUrn:''} : {id:uid('e'),category:'',location:'',desc:'',details:'',urn:'',peUrn:''};
-  p[kind].push(e); save();
+  var e = kind==='remains' ? {id:uid('e'),bodyPart:'',section:'',desc:'',identifiers:'',urn:'',peUrn:''} : {id:uid('e'),category:'',section:'',desc:'',details:'',urn:'',peUrn:''};
+  p[kind].push(e); editingIds[e.id]=1; save();
   renderEntries(kind);
-  var el=document.getElementById('ent_'+e.id); if(el){ var ta=el.querySelector('textarea'); if(ta) ta.focus(); el.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+  var el=document.getElementById('ent_'+e.id); if(el){ var s=el.querySelector('select'); if(s) s.focus(); el.scrollIntoView({behavior:'smooth',block:'nearest'}); }
 }
+function editEntry(kind,id){ editingIds[id]=1; renderEntries(kind); var el=document.getElementById('ent_'+id); if(el) el.scrollIntoView({behavior:'smooth',block:'nearest'}); }
+function doneEntry(kind,id){ delete editingIds[id]; save(); renderEntries(kind); }
 function updE(kind,eid,field,val){ var p=byId(curProfileId); if(!p)return; var e=(p[kind]||[]).find(x=>x.id===eid); if(e){ e[field]=val; save(); } }
 function delEntry(kind,eid){ var p=byId(curProfileId); if(!p)return; p[kind]=(p[kind]||[]).filter(x=>x.id!==eid); save(); renderEntries(kind); }
 function addProfile(){ var p=blank(); profiles.unshift(p); save(); render(); openProfile(p.id); }
@@ -317,13 +360,14 @@ function printProfile(){
   function line(e,kind){
     var bits=[];
     if(kind==='remains'){ if(e.bodyPart) bits.push('<b>'+esc(e.bodyPart)+'</b>'); if(e.desc) bits.push(esc(e.desc)); if(e.identifiers) bits.push('Identifiers: '+esc(e.identifiers)); }
-    else { if(e.category) bits.push('<b>'+esc(e.category)+'</b>'); if(e.desc) bits.push(esc(e.desc)); if(e.details) bits.push('Marks: '+esc(e.details)); if(e.location) bits.push('Found: '+esc(e.location)); }
+    else { if(e.category) bits.push('<b>'+esc(e.category)+'</b>'); if(e.desc) bits.push(esc(e.desc)); if(e.details) bits.push('Inscriptions: '+esc(e.details)); }
+    if(e.section) bits.push('Section '+esc(e.section));
     return (bits.join(' — ')||'(no description)')+' <i>[URN: '+(esc(e.urn)||'—')+' · PE App: '+(esc(e.peUrn)||'—')+']</i>';
   }
   function list(arr,kind){ return arr.length? '<ul>'+arr.map(e=>'<li>'+line(e,kind)+'</li>').join('')+'</ul>' : '<p>None recorded.</p>'; }
   document.getElementById('printArea').innerHTML=
     '<h1>'+esc(p.name||'Unnamed body')+'</h1>'+
-    '<p class="meta">'+[esc(p.gender||''),esc(p.dob||''),(p.manifest==='Yes'?'On manifest':p.manifest==='No'?'Not on manifest':''),'Status: '+esc(p.status||'')].filter(Boolean).join(' · ')+(p.group?' · '+esc(p.group):'')+'</p>'+
+    '<p class="meta">'+[esc(p.gender||''),esc(p.dob||''),(p.manifest==='Yes'?'On manifest':p.manifest==='No'?'Not on manifest':''),'Status: '+esc(p.status||'')].filter(Boolean).join(' · ')+'</p>'+
     '<h3>Human remains / identifying features</h3>'+list(p.remains||[],'remains')+
     '<h3>Evidence / personal effects</h3>'+list(p.effects||[],'effects')+
     '<h3>Ante-mortem summary</h3><p>'+(esc(p.anteMortem)||'—')+'</p>'+
@@ -353,7 +397,7 @@ function askPassword(onOK){
 function closePw(){ document.getElementById('pwOverlay').classList.remove('open'); }
 
 /* ---- export / clear ---- */
-function exportJSON(){ if(!profiles.length){ toast('No profiles to export'); return; } download('victim-profiles.json', JSON.stringify(profiles.map(function(p){ return {name:p.name,dob:p.dob,gender:p.gender,group:p.group,status:p.status,manifest:p.manifest,remains:p.remains,effects:p.effects,anteMortem:p.anteMortem,notes:p.notes}; }),null,2),'application/json'); }
+function exportJSON(){ if(!profiles.length){ toast('No profiles to export'); return; } download('victim-profiles.json', JSON.stringify(profiles.map(function(p){ return {name:p.name,dob:p.dob,gender:p.gender,status:p.status,manifest:p.manifest,remains:p.remains,effects:p.effects,anteMortem:p.anteMortem,notes:p.notes}; }),null,2),'application/json'); }
 function download(name,content,type){ var b=new Blob([content],{type:type}),u=URL.createObjectURL(b); var a=document.createElement('a'); a.href=u; a.download=name; a.click(); URL.revokeObjectURL(u); }
 function clearAll(){ askConfirm('Clear ALL victim profiles? This cannot be undone.', function(){ profiles=[]; save(); render(); toast('All profiles cleared'); }, 'Clear all'); }
 
