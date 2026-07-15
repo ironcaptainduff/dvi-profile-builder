@@ -73,6 +73,10 @@
   .entry{border:1px solid var(--hair);border-left:3px solid var(--grey);border-radius:9px;padding:11px 12px;margin-bottom:10px;background:#fcfdfe}
   .sec.r .entry{border-left-color:var(--remains)} .sec.e .entry{border-left-color:var(--effect)}
   .entry textarea{width:100%;padding:8px 10px;border:1px solid var(--hair);border-radius:7px;resize:vertical;min-height:44px;margin-bottom:8px}
+  .entry .erow{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+  .entry .erow .f label{font-size:10px}
+  .entry .erow select,.entry .erow input{width:100%;padding:7px 9px;border:1px solid var(--hair);border-radius:7px;background:#fff}
+  .entry .f.one{grid-column:1/-1}
   .entry .urns{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
   .entry .urns .f label{font-size:10px}
   .entry .urns input{padding:7px 9px;border:1px solid var(--hair);border-radius:7px;width:100%;font-variant-numeric:tabular-nums}
@@ -171,6 +175,14 @@ var GROUPS=[{v:'',c:'#cccccc',l:'— group —'},{v:'Group 1 (Orange)',c:'#e8590
 function gColor(v){ var g=GROUPS.find(x=>x.v===v); return g?g.c:'#cccccc'; }
 var STATUSES=['Unidentified','Provisional','Probable','Confirmed'];
 
+var BODY_PARTS=['','Complete body','Head','Head & torso','Torso','Partial torso','Pelvis / hip',
+  'Left arm','Right arm','Left forearm','Right forearm','Left hand','Right hand','Left shoulder','Right shoulder',
+  'Left leg','Right leg','Lower left leg','Lower right leg','Left foot','Right foot',
+  'Hand / limb (side unknown)','Multiple fragments','Other / unspecified'];
+var EV_CATS=['','Phone / electronics','Document / ID (passport, licence, card)','Jewellery / watch','Clothing / footwear','Bag / luggage','Keys / keyring','Wallet / money','Medical item','Other'];
+var EV_LOCS=['','On body — in pocket','On body — worn (wrist / neck / ear / finger)','On body — in clothing','Loose — beside remains','Loose — debris field','Inside bag / luggage','Unknown'];
+function optList(list,sel){ return list.map(o=>'<option value="'+esc(o)+'"'+(o===(sel||'')?' selected':'')+'>'+(esc(o)||'— select —')+'</option>').join(''); }
+
 var MANIFEST=[
   {name:'Robert Peter Gallagher',dob:'03/06/1991',gender:'Male'},
   {name:'Jason Llewellyn Redston',dob:'11/10/1964',gender:'Male'},
@@ -262,8 +274,20 @@ function openProfile(id){
 function closeDetail(){ document.getElementById('detailOverlay').classList.remove('open'); curProfileId=null; render(); }
 function updP(k,v){ var p=byId(curProfileId); if(!p)return; p[k]=v; save(); if(k==='name') document.getElementById('dTitle').textContent=v||'Unnamed body'; }
 function entryRow(kind,e){
-  return '<div class="entry" id="ent_'+e.id+'">'+
-    '<textarea placeholder="Description (colour, brand, size, marks, inscriptions, location on body…)" oninput="updE(\''+kind+'\',\''+e.id+'\',\'desc\',this.value)">'+esc(e.desc)+'</textarea>'+
+  var top;
+  if(kind==='remains'){
+    top='<div class="erow"><div class="f one"><label>Body part</label><select onchange="updE(\'remains\',\''+e.id+'\',\'bodyPart\',this.value)">'+optList(BODY_PARTS,e.bodyPart)+'</select></div></div>'+
+      '<textarea placeholder="Description / condition (clothing on the remains, state, notes…)" oninput="updE(\'remains\',\''+e.id+'\',\'desc\',this.value)">'+esc(e.desc)+'</textarea>'+
+      '<textarea placeholder="Unique identifiers — tattoos, scars, birthmarks, piercings, implants… always note which side" oninput="updE(\'remains\',\''+e.id+'\',\'identifiers\',this.value)">'+esc(e.identifiers)+'</textarea>';
+  } else {
+    top='<div class="erow">'+
+      '<div class="f"><label>Category</label><select onchange="updE(\'effects\',\''+e.id+'\',\'category\',this.value)">'+optList(EV_CATS,e.category)+'</select></div>'+
+      '<div class="f"><label>Where found</label><select onchange="updE(\'effects\',\''+e.id+'\',\'location\',this.value)">'+optList(EV_LOCS,e.location)+'</select></div>'+
+      '</div>'+
+      '<textarea placeholder="Description (colour, brand, size, style…)" oninput="updE(\'effects\',\''+e.id+'\',\'desc\',this.value)">'+esc(e.desc)+'</textarea>'+
+      '<div class="erow"><div class="f one"><label>Inscriptions / serial nos. / engravings</label><input type="text" value="'+esc(e.details)+'" oninput="updE(\'effects\',\''+e.id+'\',\'details\',this.value)" placeholder="e.g. ring engraved &quot;R&amp;J 2009&quot;, SIM 289267221346"></div></div>';
+  }
+  return '<div class="entry" id="ent_'+e.id+'">'+top+
     '<div class="urns">'+
       '<div class="f"><label>URN</label><input type="text" value="'+esc(e.urn)+'" oninput="updE(\''+kind+'\',\''+e.id+'\',\'urn\',this.value)" placeholder="e.g. 01-023"></div>'+
       '<div class="f"><label>Kenyon PE App URN</label><input type="text" value="'+esc(e.peUrn)+'" oninput="updE(\''+kind+'\',\''+e.id+'\',\'peUrn\',this.value)" placeholder="PE App reference"></div>'+
@@ -276,7 +300,9 @@ function renderEntries(kind){
   host.innerHTML = arr.length ? arr.map(e=>entryRow(kind,e)).join('') : '<div class="noent">'+(kind==='remains'?'No human remains added yet.':'No evidence added yet.')+'</div>';
 }
 function addEntry(kind){
-  var p=byId(curProfileId); if(!p)return; p[kind]=p[kind]||[]; var e={id:uid('e'),desc:'',urn:'',peUrn:''}; p[kind].push(e); save();
+  var p=byId(curProfileId); if(!p)return; p[kind]=p[kind]||[];
+  var e = kind==='remains' ? {id:uid('e'),bodyPart:'',desc:'',identifiers:'',urn:'',peUrn:''} : {id:uid('e'),category:'',location:'',desc:'',details:'',urn:'',peUrn:''};
+  p[kind].push(e); save();
   renderEntries(kind);
   var el=document.getElementById('ent_'+e.id); if(el){ var ta=el.querySelector('textarea'); if(ta) ta.focus(); el.scrollIntoView({behavior:'smooth',block:'nearest'}); }
 }
@@ -288,12 +314,18 @@ function deleteProfile(){ if(!curProfileId)return; askConfirm('Delete this victi
 /* ---- print one profile (in-place; sandbox-safe) ---- */
 function printProfile(){
   var p=byId(curProfileId); if(!p)return;
-  function list(arr){ return arr.length? '<ul>'+arr.map(e=>'<li>'+esc(e.desc||'(no description)')+' <i>[URN: '+(esc(e.urn)||'—')+' · PE App: '+(esc(e.peUrn)||'—')+']</i></li>').join('')+'</ul>' : '<p>None recorded.</p>'; }
+  function line(e,kind){
+    var bits=[];
+    if(kind==='remains'){ if(e.bodyPart) bits.push('<b>'+esc(e.bodyPart)+'</b>'); if(e.desc) bits.push(esc(e.desc)); if(e.identifiers) bits.push('Identifiers: '+esc(e.identifiers)); }
+    else { if(e.category) bits.push('<b>'+esc(e.category)+'</b>'); if(e.desc) bits.push(esc(e.desc)); if(e.details) bits.push('Marks: '+esc(e.details)); if(e.location) bits.push('Found: '+esc(e.location)); }
+    return (bits.join(' — ')||'(no description)')+' <i>[URN: '+(esc(e.urn)||'—')+' · PE App: '+(esc(e.peUrn)||'—')+']</i>';
+  }
+  function list(arr,kind){ return arr.length? '<ul>'+arr.map(e=>'<li>'+line(e,kind)+'</li>').join('')+'</ul>' : '<p>None recorded.</p>'; }
   document.getElementById('printArea').innerHTML=
     '<h1>'+esc(p.name||'Unnamed body')+'</h1>'+
     '<p class="meta">'+[esc(p.gender||''),esc(p.dob||''),(p.manifest==='Yes'?'On manifest':p.manifest==='No'?'Not on manifest':''),'Status: '+esc(p.status||'')].filter(Boolean).join(' · ')+(p.group?' · '+esc(p.group):'')+'</p>'+
-    '<h3>Human remains / identifying features</h3>'+list(p.remains||[])+
-    '<h3>Evidence / personal effects</h3>'+list(p.effects||[])+
+    '<h3>Human remains / identifying features</h3>'+list(p.remains||[],'remains')+
+    '<h3>Evidence / personal effects</h3>'+list(p.effects||[],'effects')+
     '<h3>Ante-mortem summary</h3><p>'+(esc(p.anteMortem)||'—')+'</p>'+
     '<h3>Reconciliation notes</h3><p>'+(esc(p.notes)||'—')+'</p>';
   document.body.classList.add('printing'); window.print(); setTimeout(()=>document.body.classList.remove('printing'),400);
