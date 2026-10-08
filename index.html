@@ -170,8 +170,8 @@
 
 <!-- Password -->
 <div class="overlay" id="pwOverlay"><div class="modal pw">
-  <div class="modal-h"><h3>Master sheet — instructor access</h3><button class="x" onclick="closePw()">&times;</button></div>
-  <div class="modal-b"><p style="margin:0 0 4px;font-size:13px">Enter the instructor password to reveal the master answer sheet.</p><input type="password" id="pwInput" placeholder="Password" autocomplete="off"><div class="pwerr" id="pwErr">Incorrect password.</div></div>
+  <div class="modal-h"><h3 id="pwTitle">Instructor access</h3><button class="x" onclick="closePw()">&times;</button></div>
+  <div class="modal-b"><p style="margin:0 0 4px;font-size:13px" id="pwMsg">Enter the instructor password.</p><input type="password" id="pwInput" placeholder="Password" autocomplete="off"><div class="pwerr" id="pwErr">Incorrect password.</div></div>
   <div class="modal-f"><span class="sp"></span><button class="btn btn-ghost" onclick="closePw()">Cancel</button><button class="btn btn-primary" id="pwOK">Unlock</button></div>
 </div></div>
 
